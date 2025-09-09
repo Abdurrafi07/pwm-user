@@ -39,7 +39,7 @@
         {{-- Kolom Kanan: Daftar Berita Lainnya --}}
         <div class="col-lg-4">
             <div class="list-group shadow-sm">
-                @foreach($news->skip(1) as $item)
+                @foreach($news->skip(1)->take(5) as $item)
                     <a href="{{ route('noauth.news.show', $item->id) }}" class="list-group-item list-group-item-action">
                         <div class="d-flex align-items-center">
                             @if($item->gambar)
@@ -60,6 +60,15 @@
                     </a>
                 @endforeach
             </div>
+
+            {{-- Tombol Lihat Semua --}}
+            @if($totalNews > 6)
+                <div class="mt-3 text-center">
+                    <a href="{{ route('noauth.news.all') }}" class="btn btn-outline-primary btn-sm">
+                        Lihat Semua Berita
+                    </a>
+                </div>
+            @endif
         </div>
     </div>
 </div>

@@ -18,6 +18,8 @@ return new class extends Migration
             $table->foreignId('kategori_id')->constrained('kategoris')->cascadeOnDelete();
             $table->foreignId('daerah_id')->constrained('daerahs')->cascadeOnDelete();
             $table->foreignId('sektor_id')->constrained('sektors')->cascadeOnDelete();
+            $table->enum('status', ['pending', 'approved', 'rejected'])
+                ->default('pending'); // ✅ status UMKM
             $table->foreignId('user_id')->unique()->constrained('users')->cascadeOnDelete(); // 👈 1 user = 1 UMKM
             $table->timestamps();
         });

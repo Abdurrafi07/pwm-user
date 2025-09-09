@@ -6,6 +6,25 @@
 
     <form action="<?php echo e(route('admin.umkm.store')); ?>" method="POST">
         <?php echo csrf_field(); ?>
+
+        <div class="mb-3">
+        <label for="user_id" class="form-label">Pilih User</label>
+        <select name="user_id" id="user_id" class="form-select" required>
+            <option value="">-- Pilih User --</option>
+            <?php $__currentLoopData = $users; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $user): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                <option value="<?php echo e($user->id); ?>"><?php echo e($user->name); ?> (<?php echo e($user->email); ?>)</option>
+            <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+        </select>
+        <?php $__errorArgs = ['user_id'];
+$__bag = $errors->getBag($__errorArgs[1] ?? 'default');
+if ($__bag->has($__errorArgs[0])) :
+if (isset($message)) { $__messageOriginal = $message; }
+$message = $__bag->first($__errorArgs[0]); ?> <small class="text-danger"><?php echo e($message); ?></small> <?php unset($message);
+if (isset($__messageOriginal)) { $message = $__messageOriginal; }
+endif;
+unset($__errorArgs, $__bag); ?>
+        </div>
+
         <div class="mb-3">
             <label>Nama UMKM</label>
             <input type="text" name="nama" class="form-control" required>

@@ -15,6 +15,7 @@ class Umkm extends Model
         'alamat',
         'no_telp',            // ✅ nomor telepon
         'jumlah_karyawan',    // ✅ jumlah karyawan
+        'status',             // ✅ status UMKM
         'kategori_id',
         'daerah_id',
         'sektor_id',

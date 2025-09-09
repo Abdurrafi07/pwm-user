@@ -84,8 +84,23 @@
         </a>
         @foreach ($sektors as $sektor)
             <a href="{{ route('admin.umkm.index', array_merge(request()->query(), ['sektor_id' => $sektor->id])) }}"
-            class="btn btn-sm {{ request('sektor_id') == $sektor->id ? 'btn-warning' : 'btn-outline-warning' }}">
+               class="btn btn-sm {{ request('sektor_id') == $sektor->id ? 'btn-warning' : 'btn-outline-warning' }}">
                 {{ $sektor->nama }}
+            </a>
+        @endforeach
+    </div>
+
+    <!-- Filter Status -->
+    <div class="mb-3">
+        <strong>Status:</strong>
+        <a href="{{ route('admin.umkm.index', request()->except('status')) }}"
+        class="btn btn-sm {{ request('status') ? 'btn-outline-secondary' : 'btn-info' }}">
+            Semua
+        </a>
+        @foreach (['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger'] as $status => $color)
+            <a href="{{ route('admin.umkm.index', array_merge(request()->except('status'), ['status' => $status])) }}"
+            class="btn btn-sm {{ request('status') == $status ? 'btn-'.$color : 'btn-outline-'.$color }}">
+                {{ ucfirst($status) }}
             </a>
         @endforeach
     </div>
@@ -108,6 +123,7 @@
                 <th>Kategori</th>
                 <th>Daerah</th>
                 <th>Sektor</th>
+                <th>Status</th>
                 <th>Aksi</th>
             </tr>
         </thead>
@@ -123,9 +139,19 @@
                     <td>{{ $umkm->daerah->nama }}</td>
                     <td>{{ $umkm->sektor->nama }}</td>
                     <td>
+                        @if($umkm->status == 'pending')
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        @elseif($umkm->status == 'approved')
+                            <span class="badge bg-success">Approved</span>
+                        @elseif($umkm->status == 'rejected')
+                            <span class="badge bg-danger">Rejected</span>
+                        @endif
+                    </td>
+                    <td>
                         <a href="{{ route('admin.umkm.edit', $umkm) }}" class="btn btn-warning btn-sm">Edit</a>
                         <form action="{{ route('admin.umkm.destroy', $umkm) }}" method="POST" class="d-inline">
-                            @csrf @method('DELETE')
+                            @csrf
+                            @method('DELETE')
                             <button class="btn btn-danger btn-sm" onclick="return confirm('Yakin hapus?')">Hapus</button>
                         </form>
                     </td>
@@ -140,99 +166,86 @@
 <!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // Data Bulanan
-        let dataBulanan = Array(12).fill(0);
-        const statistikBulanan = @json($statistikBulanan);
-
-        // isi per bulan dari backend
-        for (const [bulan, total] of Object.entries(statistikBulanan)) {
-            dataBulanan[bulan - 1] = total;
+document.addEventListener('DOMContentLoaded', function () {
+    // Data Bulanan
+    let dataBulanan = Array(12).fill(0);
+    const statistikBulanan = @json($statistikBulanan);
+    for (const [bulan, total] of Object.entries(statistikBulanan)) {
+        dataBulanan[bulan - 1] = total;
+    }
+    for (let i = 1; i < dataBulanan.length; i++) {
+        dataBulanan[i] += dataBulanan[i - 1]; // akumulasi
+    }
+    new Chart(document.getElementById('chartBulanan'), {
+        type: 'line',
+        data: {
+            labels: ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],
+            datasets: [{
+                label: 'Total UMKM Akumulasi',
+                data: dataBulanan,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                tension: 0.3,
+                fill: false
+            }]
         }
+    });
 
-        // ubah ke akumulasi (running total)
-        for (let i = 1; i < dataBulanan.length; i++) {
-            dataBulanan[i] += dataBulanan[i - 1];
+    // Data Tahunan
+    const tahunLabels = Object.keys(@json($statistikTahunan));
+    const tahunData   = Object.values(@json($statistikTahunan));
+    new Chart(document.getElementById('chartTahunan'), {
+        type: 'line',
+        data: {
+            labels: tahunLabels,
+            datasets: [{
+                label: 'Total UMKM Tahunan',
+                data: tahunData,
+                borderColor: 'rgba(153, 102, 255, 1)',
+                tension: 0.3,
+                fill: false
+            }]
         }
+    });
 
-        new Chart(document.getElementById('chartBulanan'), {
-            type: 'line',
-            data: {
-                labels: [
-                    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-                    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
-                ],
-                datasets: [{
-                    label: 'Total UMKM Akumulasi',
-                    data: dataBulanan,
-                    borderColor: 'rgba(75, 192, 192, 1)',
-                    tension: 0.3,
-                    fill: false
-                }]
-            }
-        });
+    // Pie Chart Daerah
+    const daerahLabels = @json($daerahs->pluck('nama'));
+    const daerahData   = @json($daerahCounts);
+    new Chart(document.getElementById('chartDaerah'), {
+        type: 'pie',
+        data: {
+            labels: daerahLabels,
+            datasets: [{
+                label: 'UMKM per Daerah',
+                data: daerahData,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)'
+                ]
+            }]
+        }
+    });
 
-        // Data Tahunan (langsung dari DB, biasanya sudah akumulasi per tahun)
-        const tahunLabels = Object.keys(@json($statistikTahunan));
-        const tahunData   = Object.values(@json($statistikTahunan));
-
-        new Chart(document.getElementById('chartTahunan'), {
-            type: 'line',
-            data: {
-                labels: tahunLabels,
-                datasets: [{
-                    label: 'Total UMKM Tahunan',
-                    data: tahunData,
-                    borderColor: 'rgba(153, 102, 255, 1)',
-                    tension: 0.3,
-                    fill: false
-                }]
-            }
-        });
-
-        // Pie Chart Daerah
-        const daerahLabels = @json($daerahs->pluck('nama'));
-        const daerahData   = @json($daerahCounts);
-
-        new Chart(document.getElementById('chartDaerah'), {
-            type: 'pie',
-            data: {
-                labels: daerahLabels,
-                datasets: [{
-                    label: 'UMKM per Daerah',
-                    data: daerahData,
-                    backgroundColor: [
-                        'rgba(255, 99, 132, 0.6)',
-                        'rgba(54, 162, 235, 0.6)',
-                        'rgba(255, 206, 86, 0.6)',
-                        'rgba(75, 192, 192, 0.6)',
-                        'rgba(153, 102, 255, 0.6)'
-                    ]
-                }]
-            }
-        });
-
-        // Bar Chart Sektor
-        const sektorLabels = @json($sektors->pluck('nama'));
-        const sektorData   = @json($sektorCounts);
-
-        new Chart(document.getElementById('chartSektor'), {
-            type: 'bar',
-            data: {
-                labels: sektorLabels,
-                datasets: [{
-                    label: 'UMKM per Sektor',
-                    data: sektorData,
-                    backgroundColor: 'rgba(255, 159, 64, 0.6)'
-                }]
-            }
-        });
+    // Bar Chart Sektor
+    const sektorLabels = @json($sektors->pluck('nama'));
+    const sektorData   = @json($sektorCounts);
+    new Chart(document.getElementById('chartSektor'), {
+        type: 'bar',
+        data: {
+            labels: sektorLabels,
+            datasets: [{
+                label: 'UMKM per Sektor',
+                data: sektorData,
+                backgroundColor: 'rgba(255, 159, 64, 0.6)'
+            }]
+        }
     });
 
     // Pie Chart Kategori
     const kategoriLabels = @json($kategoriLabels);
     const kategoriData   = @json($kategoriCounts);
-
     new Chart(document.getElementById('chartKategori'), {
         type: 'pie',
         data: {
@@ -251,5 +264,6 @@
             }]
         }
     });
-    </script>
+});
+</script>
 @endsection

@@ -28,6 +28,7 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/umkm', [PublicUmkmController::class, 'index'])->name('noauth.umkm.index');
 Route::get('/pengurus', [PublicPengurusController::class, 'index'])->name('noauth.pengurus.index');
 Route::get('/news', [PublicNewsController::class, 'index'])->name('noauth.news.index');
+Route::get('/news/all', [PublicNewsController::class, 'all'])->name('noauth.news.all');
 Route::get('/news/{id}', [PublicNewsController::class, 'show'])->name('noauth.news.show');
 
 // After registration or approval status
@@ -67,6 +68,15 @@ Route::middleware(['auth', 'admin', 'active'])
             'penguruses' => PengurusController::class,
             'sektor'   => SektorController::class,
         ]);
+
+        // Tambahan khusus UMKM: approve / reject
+        Route::patch('/umkm/{umkm}/approve', [AdminController::class, 'approve'])->name('umkm.approve');
+        Route::patch('/umkm/{umkm}/reject', [AdminController::class, 'reject'])->name('umkm.reject');
+
+        // UMKM revisi
+        Route::patch('revision/{revision}/approve', [AdminController::class, 'approveRevision'])->name('revision.approve');
+        Route::patch('revision/{revision}/reject', [AdminController::class, 'rejectRevision'])->name('revision.reject');
+
 
         // User management
         Route::prefix('users')->group(function () {

@@ -84,8 +84,24 @@
         </a>
         <?php $__currentLoopData = $sektors; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $sektor): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
             <a href="<?php echo e(route('admin.umkm.index', array_merge(request()->query(), ['sektor_id' => $sektor->id]))); ?>"
-            class="btn btn-sm <?php echo e(request('sektor_id') == $sektor->id ? 'btn-warning' : 'btn-outline-warning'); ?>">
+               class="btn btn-sm <?php echo e(request('sektor_id') == $sektor->id ? 'btn-warning' : 'btn-outline-warning'); ?>">
                 <?php echo e($sektor->nama); ?>
+
+            </a>
+        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+    </div>
+
+    <!-- Filter Status -->
+    <div class="mb-3">
+        <strong>Status:</strong>
+        <a href="<?php echo e(route('admin.umkm.index', request()->except('status'))); ?>"
+        class="btn btn-sm <?php echo e(request('status') ? 'btn-outline-secondary' : 'btn-info'); ?>">
+            Semua
+        </a>
+        <?php $__currentLoopData = ['pending' => 'warning', 'approved' => 'success', 'rejected' => 'danger']; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $status => $color): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+            <a href="<?php echo e(route('admin.umkm.index', array_merge(request()->except('status'), ['status' => $status]))); ?>"
+            class="btn btn-sm <?php echo e(request('status') == $status ? 'btn-'.$color : 'btn-outline-'.$color); ?>">
+                <?php echo e(ucfirst($status)); ?>
 
             </a>
         <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
@@ -109,6 +125,7 @@
                 <th>Kategori</th>
                 <th>Daerah</th>
                 <th>Sektor</th>
+                <th>Status</th>
                 <th>Aksi</th>
             </tr>
         </thead>
@@ -124,9 +141,19 @@
                     <td><?php echo e($umkm->daerah->nama); ?></td>
                     <td><?php echo e($umkm->sektor->nama); ?></td>
                     <td>
+                        <?php if($umkm->status == 'pending'): ?>
+                            <span class="badge bg-warning text-dark">Pending</span>
+                        <?php elseif($umkm->status == 'approved'): ?>
+                            <span class="badge bg-success">Approved</span>
+                        <?php elseif($umkm->status == 'rejected'): ?>
+                            <span class="badge bg-danger">Rejected</span>
+                        <?php endif; ?>
+                    </td>
+                    <td>
                         <a href="<?php echo e(route('admin.umkm.edit', $umkm)); ?>" class="btn btn-warning btn-sm">Edit</a>
                         <form action="<?php echo e(route('admin.umkm.destroy', $umkm)); ?>" method="POST" class="d-inline">
-                            <?php echo csrf_field(); ?> <?php echo method_field('DELETE'); ?>
+                            <?php echo csrf_field(); ?>
+                            <?php echo method_field('DELETE'); ?>
                             <button class="btn btn-danger btn-sm" onclick="return confirm('Yakin hapus?')">Hapus</button>
                         </form>
                     </td>
@@ -142,99 +169,86 @@
 <!-- Chart.js -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        // Data Bulanan
-        let dataBulanan = Array(12).fill(0);
-        const statistikBulanan = <?php echo json_encode($statistikBulanan, 15, 512) ?>;
-
-        // isi per bulan dari backend
-        for (const [bulan, total] of Object.entries(statistikBulanan)) {
-            dataBulanan[bulan - 1] = total;
+document.addEventListener('DOMContentLoaded', function () {
+    // Data Bulanan
+    let dataBulanan = Array(12).fill(0);
+    const statistikBulanan = <?php echo json_encode($statistikBulanan, 15, 512) ?>;
+    for (const [bulan, total] of Object.entries(statistikBulanan)) {
+        dataBulanan[bulan - 1] = total;
+    }
+    for (let i = 1; i < dataBulanan.length; i++) {
+        dataBulanan[i] += dataBulanan[i - 1]; // akumulasi
+    }
+    new Chart(document.getElementById('chartBulanan'), {
+        type: 'line',
+        data: {
+            labels: ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],
+            datasets: [{
+                label: 'Total UMKM Akumulasi',
+                data: dataBulanan,
+                borderColor: 'rgba(75, 192, 192, 1)',
+                tension: 0.3,
+                fill: false
+            }]
         }
+    });
 
-        // ubah ke akumulasi (running total)
-        for (let i = 1; i < dataBulanan.length; i++) {
-            dataBulanan[i] += dataBulanan[i - 1];
+    // Data Tahunan
+    const tahunLabels = Object.keys(<?php echo json_encode($statistikTahunan, 15, 512) ?>);
+    const tahunData   = Object.values(<?php echo json_encode($statistikTahunan, 15, 512) ?>);
+    new Chart(document.getElementById('chartTahunan'), {
+        type: 'line',
+        data: {
+            labels: tahunLabels,
+            datasets: [{
+                label: 'Total UMKM Tahunan',
+                data: tahunData,
+                borderColor: 'rgba(153, 102, 255, 1)',
+                tension: 0.3,
+                fill: false
+            }]
         }
+    });
 
-        new Chart(document.getElementById('chartBulanan'), {
-            type: 'line',
-            data: {
-                labels: [
-                    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-                    'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'
-                ],
-                datasets: [{
-                    label: 'Total UMKM Akumulasi',
-                    data: dataBulanan,
-                    borderColor: 'rgba(75, 192, 192, 1)',
-                    tension: 0.3,
-                    fill: false
-                }]
-            }
-        });
+    // Pie Chart Daerah
+    const daerahLabels = <?php echo json_encode($daerahs->pluck('nama'), 15, 512) ?>;
+    const daerahData   = <?php echo json_encode($daerahCounts, 15, 512) ?>;
+    new Chart(document.getElementById('chartDaerah'), {
+        type: 'pie',
+        data: {
+            labels: daerahLabels,
+            datasets: [{
+                label: 'UMKM per Daerah',
+                data: daerahData,
+                backgroundColor: [
+                    'rgba(255, 99, 132, 0.6)',
+                    'rgba(54, 162, 235, 0.6)',
+                    'rgba(255, 206, 86, 0.6)',
+                    'rgba(75, 192, 192, 0.6)',
+                    'rgba(153, 102, 255, 0.6)'
+                ]
+            }]
+        }
+    });
 
-        // Data Tahunan (langsung dari DB, biasanya sudah akumulasi per tahun)
-        const tahunLabels = Object.keys(<?php echo json_encode($statistikTahunan, 15, 512) ?>);
-        const tahunData   = Object.values(<?php echo json_encode($statistikTahunan, 15, 512) ?>);
-
-        new Chart(document.getElementById('chartTahunan'), {
-            type: 'line',
-            data: {
-                labels: tahunLabels,
-                datasets: [{
-                    label: 'Total UMKM Tahunan',
-                    data: tahunData,
-                    borderColor: 'rgba(153, 102, 255, 1)',
-                    tension: 0.3,
-                    fill: false
-                }]
-            }
-        });
-
-        // Pie Chart Daerah
-        const daerahLabels = <?php echo json_encode($daerahs->pluck('nama'), 15, 512) ?>;
-        const daerahData   = <?php echo json_encode($daerahCounts, 15, 512) ?>;
-
-        new Chart(document.getElementById('chartDaerah'), {
-            type: 'pie',
-            data: {
-                labels: daerahLabels,
-                datasets: [{
-                    label: 'UMKM per Daerah',
-                    data: daerahData,
-                    backgroundColor: [
-                        'rgba(255, 99, 132, 0.6)',
-                        'rgba(54, 162, 235, 0.6)',
-                        'rgba(255, 206, 86, 0.6)',
-                        'rgba(75, 192, 192, 0.6)',
-                        'rgba(153, 102, 255, 0.6)'
-                    ]
-                }]
-            }
-        });
-
-        // Bar Chart Sektor
-        const sektorLabels = <?php echo json_encode($sektors->pluck('nama'), 15, 512) ?>;
-        const sektorData   = <?php echo json_encode($sektorCounts, 15, 512) ?>;
-
-        new Chart(document.getElementById('chartSektor'), {
-            type: 'bar',
-            data: {
-                labels: sektorLabels,
-                datasets: [{
-                    label: 'UMKM per Sektor',
-                    data: sektorData,
-                    backgroundColor: 'rgba(255, 159, 64, 0.6)'
-                }]
-            }
-        });
+    // Bar Chart Sektor
+    const sektorLabels = <?php echo json_encode($sektors->pluck('nama'), 15, 512) ?>;
+    const sektorData   = <?php echo json_encode($sektorCounts, 15, 512) ?>;
+    new Chart(document.getElementById('chartSektor'), {
+        type: 'bar',
+        data: {
+            labels: sektorLabels,
+            datasets: [{
+                label: 'UMKM per Sektor',
+                data: sektorData,
+                backgroundColor: 'rgba(255, 159, 64, 0.6)'
+            }]
+        }
     });
 
     // Pie Chart Kategori
     const kategoriLabels = <?php echo json_encode($kategoriLabels, 15, 512) ?>;
     const kategoriData   = <?php echo json_encode($kategoriCounts, 15, 512) ?>;
-
     new Chart(document.getElementById('chartKategori'), {
         type: 'pie',
         data: {
@@ -253,7 +267,8 @@
             }]
         }
     });
-    </script>
+});
+</script>
 <?php $__env->stopSection(); ?>
 
 <?php echo $__env->make('layouts.app', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?><?php /**PATH C:\laragon\www\pwm-user\resources\views/admin/umkm/index.blade.php ENDPATH**/ ?>
