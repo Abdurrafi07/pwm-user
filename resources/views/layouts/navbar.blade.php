@@ -5,6 +5,9 @@
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('noauth.umkm.index') ? 'active' : '' }}" href="{{ route('noauth.umkm.index') }}">UMKM</a></li>
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('noauth.pengurus.index') ? 'active' : '' }}" href="{{ route('noauth.pengurus.index') }}">Pengurus</a></li>
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('noauth.news.index') ? 'active' : '' }}" href="{{ route('noauth.news.index') }}">News</a></li>
+
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}" href="{{ route('login') }}"><i class="fas fa-sign-in-alt me-1"></i>Login</a></li>
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('register') ? 'active' : '' }}" href="{{ route('register') }}"><i class="fas fa-user-plus me-1"></i>Register</a></li>
     @endguest
 
     {{-- User --}}
@@ -13,6 +16,12 @@
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('user.dashboard') ? 'active' : '' }}" href="{{ route('user.dashboard') }}"><i class="fas fa-tachometer-alt me-1"></i>Dashboard</a></li>
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('profile.edit') ? 'active' : '' }}" href="{{ route('profile.edit') }}"><i class="fas fa-user me-1"></i>Profile</a></li>
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('user.umkm.index') ? 'active' : '' }}" href="{{ route('user.umkm.index') }}"><i class="fas fa-store me-1"></i>UMKM Saya</a></li>
+            <li class="nav-item">
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-link nav-link text-danger"><i class="fas fa-sign-out-alt me-1"></i>Logout</button>
+                </form>
+            </li>
         @endif
 
         {{-- Admin --}}
@@ -26,6 +35,12 @@
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('admin.umkm.index') ? 'active' : '' }}" href="{{ route('admin.umkm.index') }}"><i class="fas fa-store me-1"></i>UMKM</a></li>
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('admin.berita.index') ? 'active' : '' }}" href="{{ route('admin.news.index') }}"><i class="fas fa-file-alt me-1"></i>Berita</a></li>
             <li class="nav-item"><a class="nav-link {{ request()->routeIs('admin.penguruses.index') ? 'active' : '' }}" href="{{ route('admin.penguruses.index') }}"><i class="fas fa-users-cog me-1"></i>Pengurus</a></li>
+            <li class="nav-item">
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="btn btn-link nav-link text-danger"><i class="fas fa-sign-out-alt me-1"></i>Logout</button>
+                </form>
+            </li>
         @endif
     @endauth
 </ul>
